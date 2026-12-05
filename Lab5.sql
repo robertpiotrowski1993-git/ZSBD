@@ -1,0 +1,224 @@
+SET SERVEROUTPUT ON;
+
+-- Zad 1
+--DECLARE
+--    numer_max departments.department_id%TYPE;
+--    nazwa_dzialu departments.department_name%TYPE := 'EDUCATION';
+--BEGIN
+--    SELECT MAX(department_id)
+--    INTO numer_max
+--    FROM departments;
+--
+--    DBMS_OUTPUT.PUT_LINE('numer_max: ' || numer_max);
+--
+--    INSERT INTO departments (department_id, department_name)
+--    VALUES (numer_max + 10, nazwa_dzialu);
+--END;
+--/
+
+---- Zad 2
+--DECLARE
+--    numer_max departments.department_id%TYPE;
+--    nazwa_dzialu departments.department_name%TYPE := 'EDUCATION';
+--BEGIN
+--    SELECT MAX(department_id)
+--    INTO numer_max
+--    FROM departments;
+--
+--    DBMS_OUTPUT.PUT_LINE('numer_max: ' || numer_max);
+--
+--    INSERT INTO departments (department_id, department_name)
+--    VALUES (numer_max + 10, nazwa_dzialu);
+--
+--    UPDATE departments
+--    SET location_id = 3000
+--    WHERE department_id = numer_max + 10;
+--
+--    COMMIT;
+--END;
+--/
+
+--SELECT * FROM departments WHERE department_name = 'EDUCATION';
+--
+---- Zad 3
+--CREATE TABLE nowa (
+--    liczba VARCHAR2(10)
+--);
+--
+--BEGIN
+--    FOR i IN 1..10 LOOP
+--        IF i NOT IN (4, 6) THEN
+--            INSERT INTO nowa (liczba)
+--            VALUES (TO_CHAR(i));
+--        END IF;
+--    END LOOP;
+--
+--    COMMIT;
+--END;
+--/
+--
+--SELECT * FROM nowa;
+
+-- Zad 4
+--DECLARE
+--    kraj countries%ROWTYPE;
+--BEGIN
+--    SELECT *
+--    INTO kraj
+--    FROM countries
+--    WHERE country_id = 'CA';
+--
+--    DBMS_OUTPUT.PUT_LINE('Nazwa kraju: ' || kraj.country_name);
+--    DBMS_OUTPUT.PUT_LINE('region_id: ' || kraj.region_id);
+--END;
+--/
+
+---- Zad 5
+--DECLARE
+--    CURSOR c_stanowiska IS
+--        SELECT *
+--        FROM jobs
+--        WHERE job_title LIKE '%Manager%';
+--
+--    stanowisko jobs%ROWTYPE;
+--    liczba_zmian NUMBER := 0;
+--BEGIN
+--    OPEN c_stanowiska;
+--
+--    LOOP
+--        FETCH c_stanowiska INTO stanowisko;
+--        EXIT WHEN c_stanowiska%NOTFOUND;
+--
+--        UPDATE jobs
+--        SET min_salary = ROUND(stanowisko.min_salary * 1.05)
+--        WHERE job_id = stanowisko.job_id;
+--
+--        liczba_zmian := liczba_zmian + SQL%ROWCOUNT;
+--    END LOOP;
+--
+--    CLOSE c_stanowiska;
+--
+--    DBMS_OUTPUT.PUT_LINE('Liczba zaktualizowanych rekordów: ' || liczba_zmian);
+--END;
+--/
+--
+--SELECT job_id, job_title, min_salary FROM jobs WHERE job_title LIKE '%Manager%';
+
+---- Zad 5.1
+--ROLLBACK;
+--
+--SELECT job_id, job_title, min_salary FROM jobs WHERE job_title LIKE '%Manager%';
+
+-- Zad 6
+--DECLARE
+--    stanowisko jobs%ROWTYPE;
+--BEGIN
+--    SELECT *
+--    INTO stanowisko
+--    FROM jobs
+--    ORDER BY max_salary DESC
+--    FETCH FIRST 1 ROW ONLY;
+--
+--    DBMS_OUTPUT.PUT_LINE('job_id: ' || stanowisko.job_id);
+--    DBMS_OUTPUT.PUT_LINE('job_title: ' || stanowisko.job_title);
+--    DBMS_OUTPUT.PUT_LINE('min_salary: ' || stanowisko.min_salary);
+--    DBMS_OUTPUT.PUT_LINE('max_salary: ' || stanowisko.max_salary);
+--END;
+--/
+
+-- Zad 7
+--DECLARE
+--    CURSOR c_kraje(p_region_id countries.region_id%TYPE) IS
+--        SELECT c.country_id,
+--               c.country_name,
+--               (SELECT COUNT(e.employee_id)
+--                FROM employees e
+--                JOIN departments d ON e.department_id = d.department_id
+--                JOIN locations l ON d.location_id = l.location_id
+--                WHERE l.country_id = c.country_id) AS liczba_pracownikow
+--        FROM countries c
+--        WHERE c.region_id = p_region_id
+--        ORDER BY c.country_name;
+--BEGIN
+--    FOR kraj IN c_kraje(1) LOOP
+--        DBMS_OUTPUT.PUT_LINE(kraj.country_name || ' - liczba pracowników: ' || kraj.liczba_pracownikow);
+--    END LOOP;
+--END;
+--/
+
+-- Zad 8
+--DECLARE
+--    CURSOR c_pracownicy IS
+--        SELECT salary AS wynagrodzenie,
+--               last_name AS nazwisko
+--        FROM employees
+--        WHERE department_id = 50;
+--BEGIN
+--    FOR pracownik IN c_pracownicy LOOP
+--        IF pracownik.wynagrodzenie > 3100 THEN
+--            DBMS_OUTPUT.PUT_LINE(pracownik.nazwisko || ' - nie dawać podwyżki');
+--        ELSE
+--            DBMS_OUTPUT.PUT_LINE(pracownik.nazwisko || ' - dać podwyżkę');
+--        END IF;
+--    END LOOP;
+--END;
+--/
+
+-- Zad 9
+--DECLARE
+--    CURSOR c_pracownicy(p_min_pensja employees.salary%TYPE,
+--                        p_max_pensja employees.salary%TYPE,
+--                        p_czesc_imienia VARCHAR2) IS
+--        SELECT salary,
+--               first_name,
+--               last_name
+--        FROM employees
+--        WHERE salary BETWEEN p_min_pensja AND p_max_pensja
+--          AND LOWER(first_name) LIKE '%' || LOWER(p_czesc_imienia) || '%'
+--        ORDER BY salary;
+--BEGIN
+
+-- Zad 9.1
+--    DBMS_OUTPUT.PUT_LINE('--- Widełki 1000-5000, imię zawiera a/A ---');
+--    FOR pracownik IN c_pracownicy(1000, 5000, 'a') LOOP
+--        DBMS_OUTPUT.PUT_LINE(pracownik.first_name || ' ' || pracownik.last_name || ' ' || pracownik.salary);
+--    END LOOP;
+
+--    -- Zad 9.2
+--    DBMS_OUTPUT.PUT_LINE('--- Widełki 5000-20000, imię zawiera u/U ---');
+--    FOR pracownik IN c_pracownicy(5000, 20000, 'u') LOOP
+--        DBMS_OUTPUT.PUT_LINE(pracownik.first_name || ' ' || pracownik.last_name || ' ' || pracownik.salary);
+--    END LOOP;
+--END;
+--/
+
+---- Zad 10
+--CREATE TABLE statystyki_menedzerow (
+--    manager_id NUMBER(6),
+--    liczba_podwladnych NUMBER,
+--    roznica_pensji NUMBER(8,2)
+--);
+--
+--DECLARE
+--    CURSOR c_menedzerowie IS
+--        SELECT manager_id,
+--               COUNT(employee_id) AS liczba_podwladnych,
+--               MAX(salary) - MIN(salary) AS roznica_pensji
+--        FROM employees
+--        WHERE manager_id IS NOT NULL
+--        GROUP BY manager_id;
+--BEGIN
+--    FOR menedzer IN c_menedzerowie LOOP
+--        INSERT INTO statystyki_menedzerow (manager_id, liczba_podwladnych, roznica_pensji)
+--        VALUES (menedzer.manager_id, menedzer.liczba_podwladnych, menedzer.roznica_pensji);
+--
+--        DBMS_OUTPUT.PUT_LINE('manager_id: ' || menedzer.manager_id
+--                             || ', podwładni: ' || menedzer.liczba_podwladnych
+--                             || ', różnica pensji: ' || menedzer.roznica_pensji);
+--    END LOOP;
+--
+--    COMMIT;
+--END;
+--/
+--
+--SELECT * FROM statystyki_menedzerow ORDER BY manager_id;
