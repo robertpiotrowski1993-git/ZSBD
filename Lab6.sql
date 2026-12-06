@@ -1,0 +1,385 @@
+--SET SERVEROUTPUT ON;
+--
+---- Zad 1
+--CREATE OR REPLACE PROCEDURE dodaj_stanowisko (
+--    p_job_id    IN jobs.job_id%TYPE,
+--    p_job_title IN jobs.job_title%TYPE
+--) AS
+--BEGIN
+--    INSERT INTO jobs (job_id, job_title)
+--    VALUES (p_job_id, p_job_title);
+--
+--    DBMS_OUTPUT.PUT_LINE('Dodano stanowisko: ' || p_job_id || ' - ' || p_job_title);
+--EXCEPTION
+--    WHEN DUP_VAL_ON_INDEX THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd: stanowisko o job_id ' || p_job_id || ' już istnieje');
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--BEGIN
+--    dodaj_stanowisko('TEST_JOB', 'Stanowisko testowe');
+--    dodaj_stanowisko('TEST_JOB', 'Duplikat');
+--    dodaj_stanowisko('TEST_LONG', 'Bardzo długa nazwa stanowiska przekraczająca limit kolumny');
+--    dodaj_stanowisko(NULL, 'Bez identyfikatora');
+--END;
+--/
+--
+--SELECT * FROM jobs WHERE job_id LIKE 'TEST%';
+--
+---- Zad 2
+--BEGIN
+--    UPDATE jobs
+--    SET job_title = 'Brak'
+--    WHERE job_id = 'XX_BRAK';
+--
+--    DBMS_OUTPUT.PUT_LINE('SQLCODE: ' || SQLCODE || ', zaktualizowano: ' || SQL%ROWCOUNT);
+--END;
+--/
+--
+--CREATE OR REPLACE PROCEDURE zmien_nazwe_stanowiska (
+--    p_job_id    IN jobs.job_id%TYPE,
+--    p_job_title IN jobs.job_title%TYPE
+--) AS
+--    brak_aktualizacji EXCEPTION;
+--BEGIN
+--    UPDATE jobs
+--    SET job_title = p_job_title
+--    WHERE job_id = p_job_id;
+--
+--    IF SQL%ROWCOUNT = 0 THEN
+--        RAISE brak_aktualizacji;
+--    END IF;
+--
+--    DBMS_OUTPUT.PUT_LINE('Zmieniono nazwę stanowiska ' || p_job_id || ' na: ' || p_job_title);
+--EXCEPTION
+--    WHEN brak_aktualizacji THEN
+--        DBMS_OUTPUT.PUT_LINE('No Jobs updated - brak stanowiska o job_id ' || p_job_id);
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+---- test: poprawna zmiana, nieistniejące job_id (własny wyjątek)
+--BEGIN
+--    zmien_nazwe_stanowiska('TEST_JOB', 'Stanowisko testowe - zmienione');
+--    zmien_nazwe_stanowiska('XX_BRAK', 'Nie zostanie zmienione');
+--END;
+--/
+--
+--SELECT * FROM jobs WHERE job_id = 'TEST_JOB';
+--
+---- Zad 3
+--CREATE OR REPLACE PROCEDURE usun_stanowisko (
+--    p_job_id IN jobs.job_id%TYPE
+--) AS
+--    brak_usuniecia EXCEPTION;
+--BEGIN
+--    DELETE FROM jobs
+--    WHERE job_id = p_job_id;
+--
+--    IF SQL%ROWCOUNT = 0 THEN
+--        RAISE brak_usuniecia;
+--    END IF;
+--
+--    DBMS_OUTPUT.PUT_LINE('Usunięto stanowisko: ' || p_job_id);
+--EXCEPTION
+--    WHEN brak_usuniecia THEN
+--        DBMS_OUTPUT.PUT_LINE('No Jobs deleted - brak stanowiska o job_id ' || p_job_id);
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--BEGIN
+--    usun_stanowisko('TEST_JOB');
+--    usun_stanowisko('TEST_JOB');
+--END;
+--/
+--
+--COMMIT;
+--
+---- Zad 4
+--CREATE OR REPLACE PROCEDURE pobierz_pracownika (
+--    p_employee_id IN employees.employee_id%TYPE,
+--    p_salary      OUT employees.salary%TYPE,
+--    p_last_name   OUT employees.last_name%TYPE
+--) AS
+--BEGIN
+--    SELECT salary, last_name
+--    INTO p_salary, p_last_name
+--    FROM employees
+--    WHERE employee_id = p_employee_id;
+--EXCEPTION
+--    WHEN NO_DATA_FOUND THEN
+--        DBMS_OUTPUT.PUT_LINE('Brak pracownika o id ' || p_employee_id);
+--END;
+--/
+--
+--DECLARE
+--    pensja employees.salary%TYPE;
+--    nazwisko employees.last_name%TYPE;
+--BEGIN
+--    pobierz_pracownika(100, pensja, nazwisko);
+--    DBMS_OUTPUT.PUT_LINE('Pracownik 100: ' || nazwisko || ', zarobki: ' || pensja);
+--
+--    pobierz_pracownika(9999, pensja, nazwisko);
+--END;
+--/
+--
+---- Zad 5
+--CREATE SEQUENCE employees_seq
+--START WITH 300
+--INCREMENT BY 1;
+--
+--CREATE OR REPLACE PROCEDURE dodaj_pracownika (
+--    p_last_name      IN employees.last_name%TYPE,
+--    p_salary         IN employees.salary%TYPE DEFAULT 5000,
+--    p_first_name     IN employees.first_name%TYPE DEFAULT NULL,
+--    p_email          IN employees.email%TYPE DEFAULT NULL,
+--    p_phone_number   IN employees.phone_number%TYPE DEFAULT NULL,
+--    p_hire_date      IN employees.hire_date%TYPE DEFAULT SYSDATE,
+--    p_job_id         IN employees.job_id%TYPE DEFAULT 'IT_PROG',
+--    p_commission_pct IN employees.commission_pct%TYPE DEFAULT NULL,
+--    p_manager_id     IN employees.manager_id%TYPE DEFAULT 103,
+--    p_department_id  IN employees.department_id%TYPE DEFAULT 60
+--) AS
+--    za_wysokie_wynagrodzenie EXCEPTION;
+--    nowe_id employees.employee_id%TYPE;
+--BEGIN
+--    IF p_salary > 20000 THEN
+--        RAISE za_wysokie_wynagrodzenie;
+--    END IF;
+--
+--    nowe_id := employees_seq.NEXTVAL;
+--
+--    INSERT INTO employees (employee_id, first_name, last_name, email, phone_number, hire_date,
+--                           job_id, salary, commission_pct, manager_id, department_id)
+--    VALUES (nowe_id, p_first_name, p_last_name, NVL(p_email, 'EMP' || nowe_id), p_phone_number, p_hire_date,
+--            p_job_id, p_salary, p_commission_pct, p_manager_id, p_department_id);
+--
+--    DBMS_OUTPUT.PUT_LINE('Dodano pracownika o id ' || nowe_id || ': ' || p_last_name);
+--EXCEPTION
+--    WHEN za_wysokie_wynagrodzenie THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd: wynagrodzenie ' || p_salary || ' jest wyższe niż 20000');
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--BEGIN
+--    dodaj_pracownika('Testowy');
+--    dodaj_pracownika(p_last_name => 'Nowak', p_first_name => 'Anna', p_salary => 7000);
+--    dodaj_pracownika(p_last_name => 'Bogaty', p_salary => 25000);
+--END;
+--/
+--
+--SELECT * FROM employees WHERE employee_id >= 300 AND employee_id < 1000;
+--
+--ROLLBACK;
+--
+---- Zad 6
+--CREATE OR REPLACE PROCEDURE srednia_podwladnych (
+--    p_manager_id IN employees.manager_id%TYPE,
+--    p_srednia    OUT NUMBER
+--) AS
+--BEGIN
+--    SELECT ROUND(AVG(salary), 2)
+--    INTO p_srednia
+--    FROM employees
+--    WHERE manager_id = p_manager_id;
+--
+--    IF p_srednia IS NULL THEN
+--        DBMS_OUTPUT.PUT_LINE('Manager o id ' || p_manager_id || ' nie ma podwładnych');
+--    END IF;
+--END;
+--/
+--
+--DECLARE
+--    srednia NUMBER;
+--BEGIN
+--    srednia_podwladnych(100, srednia);
+--    DBMS_OUTPUT.PUT_LINE('Średnia zarobków podwładnych managera 100: ' || srednia);
+--
+--    srednia_podwladnych(9999, srednia);
+--END;
+--/
+--
+---- Zad 7
+--BEGIN
+--    UPDATE employees
+--    SET department_id = 9999
+--    WHERE employee_id = 100;
+--EXCEPTION
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('SQLCODE: ' || SQLCODE || ' - ' || SQLERRM);
+--        ROLLBACK;
+--END;
+--/
+--
+--CREATE OR REPLACE PROCEDURE podwyzka_w_departamencie (
+--    p_department_id IN departments.department_id%TYPE,
+--    p_procent       IN NUMBER
+--) AS
+--    brak_departamentu EXCEPTION;
+--    naruszenie_klucza_obcego EXCEPTION;
+--    PRAGMA EXCEPTION_INIT(naruszenie_klucza_obcego, -2291);
+--    liczba_departamentow NUMBER;
+--    nowa_pensja employees.salary%TYPE;
+--    liczba_zmian NUMBER := 0;
+--    liczba_pominietych NUMBER := 0;
+--BEGIN
+--    SELECT COUNT(*)
+--    INTO liczba_departamentow
+--    FROM departments
+--    WHERE department_id = p_department_id;
+--
+--    IF liczba_departamentow = 0 THEN
+--        RAISE brak_departamentu;
+--    END IF;
+--
+--    FOR pracownik IN (
+--        SELECT e.employee_id,
+--               e.last_name,
+--               e.salary,
+--               j.min_salary,
+--               j.max_salary
+--        FROM employees e
+--        JOIN jobs j ON j.job_id = e.job_id
+--        WHERE e.department_id = p_department_id
+--    ) LOOP
+--        nowa_pensja := ROUND(pracownik.salary * (1 + p_procent / 100), 2);
+--
+--        IF nowa_pensja BETWEEN pracownik.min_salary AND pracownik.max_salary THEN
+--            UPDATE employees
+--            SET salary = nowa_pensja
+--            WHERE employee_id = pracownik.employee_id;
+--
+--            liczba_zmian := liczba_zmian + 1;
+--            DBMS_OUTPUT.PUT_LINE(pracownik.last_name || ': ' || pracownik.salary || ' -> ' || nowa_pensja);
+--        ELSE
+--            liczba_pominietych := liczba_pominietych + 1;
+--            DBMS_OUTPUT.PUT_LINE(pracownik.last_name || ': ' || nowa_pensja || ' poza widełkami '
+--                                 || pracownik.min_salary || '-' || pracownik.max_salary || ' - pominięto');
+--        END IF;
+--    END LOOP;
+--
+--    DBMS_OUTPUT.PUT_LINE('Zaktualizowano: ' || liczba_zmian || ', pominięto: ' || liczba_pominietych);
+--EXCEPTION
+--    WHEN brak_departamentu THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd: departament o id ' || p_department_id || ' nie istnieje');
+--    WHEN naruszenie_klucza_obcego THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ORA-02291: brak klucza nadrzędnego - ' || SQLERRM);
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--BEGIN
+--    podwyzka_w_departamencie(60, 15);
+--    podwyzka_w_departamencie(9999, 10);
+--END;
+--/
+--
+--SELECT employee_id, last_name, job_id, salary FROM employees WHERE department_id = 60;
+--
+--ROLLBACK;
+--
+---- Zad 8
+--CREATE OR REPLACE PROCEDURE przenies_pracownika (
+--    p_employee_id       IN employees.employee_id%TYPE,
+--    p_new_department_id IN departments.department_id%TYPE
+--) AS
+--    brak_pracownika EXCEPTION;
+--    brak_departamentu EXCEPTION;
+--    liczba_pracownikow NUMBER;
+--    liczba_departamentow NUMBER;
+--BEGIN
+--    SELECT COUNT(*)
+--    INTO liczba_pracownikow
+--    FROM employees
+--    WHERE employee_id = p_employee_id;
+--
+--    IF liczba_pracownikow = 0 THEN
+--        RAISE brak_pracownika;
+--    END IF;
+--
+--    SELECT COUNT(*)
+--    INTO liczba_departamentow
+--    FROM departments
+--    WHERE department_id = p_new_department_id;
+--
+--    IF liczba_departamentow = 0 THEN
+--        RAISE brak_departamentu;
+--    END IF;
+--
+--    UPDATE employees
+--    SET department_id = p_new_department_id
+--    WHERE employee_id = p_employee_id;
+--
+--    DBMS_OUTPUT.PUT_LINE('Przeniesiono pracownika ' || p_employee_id || ' do departamentu ' || p_new_department_id);
+--EXCEPTION
+--    WHEN brak_pracownika THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd: pracownik o id ' || p_employee_id || ' nie istnieje');
+--    WHEN brak_departamentu THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd: departament o id ' || p_new_department_id || ' nie istnieje');
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--BEGIN
+--    przenies_pracownika(104, 50);
+--    przenies_pracownika(9999, 50);
+--    przenies_pracownika(104, 9999);
+--END;
+--/
+--
+--SELECT employee_id, last_name, department_id FROM employees WHERE employee_id = 104;
+--
+--ROLLBACK;
+--
+---- Zad 9
+--CREATE OR REPLACE PROCEDURE usun_departament (
+--    p_department_id IN departments.department_id%TYPE
+--) AS
+--    liczba_pracownikow NUMBER;
+--BEGIN
+--    SELECT COUNT(*)
+--    INTO liczba_pracownikow
+--    FROM employees
+--    WHERE department_id = p_department_id;
+--
+--    IF liczba_pracownikow > 0 THEN
+--        RAISE_APPLICATION_ERROR(-20001, 'Departament ' || p_department_id
+--                                || ' ma przypisanych pracowników: ' || liczba_pracownikow);
+--    END IF;
+--
+--    DELETE FROM departments
+--    WHERE department_id = p_department_id;
+--
+--    IF SQL%ROWCOUNT = 0 THEN
+--        RAISE_APPLICATION_ERROR(-20002, 'Departament ' || p_department_id || ' nie istnieje');
+--    END IF;
+--
+--    DBMS_OUTPUT.PUT_LINE('Usunięto departament ' || p_department_id);
+--EXCEPTION
+--    WHEN OTHERS THEN
+--        DBMS_OUTPUT.PUT_LINE('Błąd ' || SQLCODE || ': ' || SQLERRM);
+--END;
+--/
+--
+--INSERT INTO departments (department_id, department_name)
+--VALUES (990, 'TESTOWY');
+--
+--BEGIN
+--    usun_departament(990);
+--    usun_departament(50);
+--    usun_departament(9999);
+--END;
+--/
+--
+--SELECT * FROM departments WHERE department_id IN (50, 990);
+--
+--COMMIT;
